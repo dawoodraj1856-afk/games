@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 type Cell = "gold" | "bomb";
 
 export default function Hero() {
+  /* ---------------- TODO ---------------- */
   const [todo, setTodo] = useState("");
   const [todos, setTodos] = useState<string[]>([]);
   const [editIndex, setEditIndex] = useState<number | null>(null);
@@ -34,13 +35,14 @@ export default function Hero() {
     if (editIndex === index) setEditIndex(null);
   };
 
+  /* ---------------- GAME ---------------- */
   const ROWS = 5;
   const COLS = 5;
 
   const [grid, setGrid] = useState<Cell[][]>([]);
   const [currentRow, setCurrentRow] = useState(0);
   const [opened, setOpened] = useState<{ row: number; col: number } | null>(
-    null,
+    null
   );
 
   const [started, setStarted] = useState(false);
@@ -59,9 +61,9 @@ export default function Hero() {
     const newGrid: Cell[][] = [];
 
     for (let r = 0; r < ROWS; r++) {
-      const row: Cell[] = Array(COLS).fill("bomb");
-      const goldIndex = Math.floor(Math.random() * COLS);
-      row[goldIndex] = "gold";
+      const row: Cell[] = Array(COLS).fill("gold");
+      const bombIndex = Math.floor(Math.random() * COLS);
+      row[bombIndex] = "bomb"; // sirf 1 bomb per row
       newGrid.push(row);
     }
 
@@ -87,7 +89,7 @@ export default function Hero() {
 
   const handleClick = (r: number, c: number) => {
     if (!started || gameOver || gameWin) return;
-    if (r !== currentRow) return;
+    if (r !== currentRow) return; // sirf current row playable
 
     setOpened({ row: r, col: c });
 
@@ -97,114 +99,125 @@ export default function Hero() {
       return;
     }
 
+    // Gold mila → amount update
     const newMultiplier = +(multiplier + 0.2).toFixed(2);
     const newWin = +(bet * newMultiplier).toFixed(2);
 
     setMultiplier(newMultiplier);
     setWinAmount(newWin);
 
-    if (currentRow === ROWS - 1) {
+    // next row unlock
+    if (currentRow < ROWS - 1) {
+      setCurrentRow((p) => p + 1);
+    } else {
+      // last row gold → win
       setGameWin(true);
       setStarted(false);
-    } else {
-      setCurrentRow((p) => p + 1);
     }
   };
 
+  /* ---------------- JSX RETURN ---------------- */
   return (
-    <div className="min-h-screen bg-slate-900 flex flex-col items-center justify-start p-5 gap-20">
-      <div className="flex flex-col items-center gap-6 text-white">
-        <div className="flex flex-wrap justify-center gap-6 items-center">
-          <div className="bg-zinc-800 px-5 py-3 rounded-xl text-center">
-            <p className="text-sm text-gray-400">Bet</p>
-            <p className="text-xl font-bold">${bet || 0}</p>
-          </div>
-
-          <div className="bg-zinc-800 px-5 py-3 rounded-xl text-center">
-            <p className="text-sm text-gray-400">Multiplier</p>
-            <p className="text-xl font-bold">{multiplier.toFixed(2)}x</p>
-          </div>
-
-          <div className="bg-zinc-800 px-5 py-3 rounded-xl text-center">
-            <p className="text-sm text-gray-400">Win</p>
-            <p className="text-xl font-bold text-green-400">
-              ${winAmount.toFixed(2)}
-            </p>
-          </div>
-
-          <div className="flex gap-2 items-center">
-            <input
-              type="number"
-              min={1}
-              disabled={started}
-              placeholder="Enter bet"
-              value={bet || ""}
-              onChange={(e) => setBet(Number(e.target.value))}
-              className="h-10 w-32 rounded-lg bg-zinc-800 border border-zinc-700 px-3 outline-none text-white"
-            />
-
-            {!started ? (
-              <button
-                onClick={startGame}
-                className="h-10 px-6 rounded-lg bg-yellow-400 text-black font-bold hover:bg-yellow-300"
-              >
-                Start
-              </button>
-            ) : (
-              <button
-                onClick={endGame}
-                disabled={currentRow === 0 || gameOver || gameWin}
-                className="h-10 px-6 rounded-lg bg-green-500 text-black font-bold hover:bg-green-400 disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                End
-              </button>
-            )}
-          </div>
-        </div>
-
-        {gameOver && (
-          <div className="text-red-400 text-2xl font-bold">💣 Game Over</div>
-        )}
-
-        {gameWin && !gameOver && (
-          <div className="text-green-400 text-2xl font-bold">
-            🏆 You cashed out ${winAmount.toFixed(2)}
-          </div>
-        )}
-
-        <div className="flex flex-col gap-3">
-          {grid.map((row, r) => (
-            <div key={r} className="flex gap-3">
-              {row.map((cell, c) => {
-                const isOpened = opened?.row === r && opened?.col === c;
-                const disabled =
-                  !started || r !== currentRow || gameOver || gameWin;
-
-                return (
-                  <button
-                    key={c}
-                    onClick={() => handleClick(r, c)}
-                    disabled={disabled}
-                    className={`w-16 h-16 rounded-xl text-2xl font-bold shadow-md ${
-                      r === currentRow && started
-                        ? "bg-yellow-400 text-black"
-                        : "bg-zinc-700"
-                    } ${disabled ? "opacity-50 cursor-not-allowed" : ""}`}
-                  >
-                    {isOpened ? (cell === "gold" ? "🪙" : "💣") : "?"}
-                  </button>
-                );
-              })}
+    <>
+      {/* --- GAME SECTION --- */}
+      <div className="min-h-screen bg-slate-900 flex flex-col items-center justify-start p-5 gap-10">
+        <div className="flex flex-col items-center gap-6 text-white">
+          {/* --- Info / Bet --- */}
+          <div className="flex flex-wrap justify-center gap-6 items-center">
+            <div className="bg-zinc-800 px-5 py-3 rounded-xl text-center">
+              <p className="text-sm text-gray-400">Bet</p>
+              <p className="text-xl font-bold">${bet || 0}</p>
             </div>
-          ))}
-        </div>
 
-        <p className="text-gray-400 text-sm">
-          Row {currentRow + 1} / {ROWS}
-        </p>
+            <div className="bg-zinc-800 px-5 py-3 rounded-xl text-center">
+              <p className="text-sm text-gray-400">Multiplier</p>
+              <p className="text-xl font-bold">{multiplier.toFixed(2)}x</p>
+            </div>
+
+            <div className="bg-zinc-800 px-5 py-3 rounded-xl text-center">
+              <p className="text-sm text-gray-400">Win</p>
+              <p className="text-xl font-bold text-green-400">
+                ${winAmount.toFixed(2)}
+              </p>
+            </div>
+
+            <div className="flex gap-2 items-center">
+              <input
+                type="number"
+                min={1}
+                disabled={started}
+                placeholder="Enter bet"
+                value={bet || ""}
+                onChange={(e) => setBet(Number(e.target.value))}
+                className="h-10 w-32 rounded-lg bg-zinc-800 border border-zinc-700 px-3 outline-none text-white"
+              />
+
+              {!started ? (
+                <button
+                  onClick={startGame}
+                  className="h-10 px-6 rounded-lg bg-yellow-400 text-black font-bold hover:bg-yellow-300"
+                >
+                  Start
+                </button>
+              ) : (
+                <button
+                  onClick={endGame}
+                  disabled={currentRow === 0 || gameOver || gameWin}
+                  className="h-10 px-6 rounded-lg bg-green-500 text-black font-bold hover:bg-green-400 disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  End
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* --- Game Status --- */}
+          {gameOver && (
+            <div className="text-red-400 text-2xl font-bold">💣 Game Over</div>
+          )}
+
+          {gameWin && !gameOver && (
+            <div className="text-green-400 text-2xl font-bold">
+              🏆 You cashed out ${winAmount.toFixed(2)}
+            </div>
+          )}
+
+          {/* --- Grid --- */}
+          <div className="flex flex-col gap-3 mt-4">
+            {grid.map((row, r) => (
+              <div key={r} className="flex gap-3">
+                {row.map((cell, c) => {
+                  const isOpened = opened?.row === r && opened?.col === c;
+                  const disabled =
+                    !started || r !== currentRow || gameOver || gameWin;
+
+                  return (
+                    <button
+                      key={c}
+                      onClick={() => handleClick(r, c)}
+                      disabled={disabled}
+                      className={`w-16 h-16 rounded-xl text-2xl font-bold shadow-md ${
+                        r === currentRow && started
+                          ? "bg-yellow-400 text-black"
+                          : "bg-zinc-700"
+                      } ${disabled ? "opacity-50 cursor-not-allowed" : ""}`}
+                    >
+                      {isOpened ? (cell === "gold" ? "🪙" : "💣") : "?"}
+                    </button>
+                  );
+                })}
+              </div>
+            ))}
+          </div>
+
+          <p className="text-gray-400 text-sm">
+            Row {currentRow + 1} / {ROWS}
+          </p>
+        </div>
       </div>
 
-      <div className="w-full max-w-md bg-gray-100 rounded-xl shadow-lg p-6">
+      {/* --- TODO SECTION --- */}
+      <div className="w-full max-w-md bg-gray-100 rounded-xl shadow-lg p-6 mx-auto mt-10 mb-10">
         <h1 className="text-3xl font-bold text-center text-gray-800 mb-6">
           Todo List
         </h1>
@@ -259,6 +272,6 @@ export default function Hero() {
           </p>
         )}
       </div>
-    </div>
+    </>
   );
 }
